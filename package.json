@@ -1,0 +1,13 @@
+{
+  "name": "threat-scan-ai",
+  "version": "2.0.0",
+  "private": true,
+  "description": "THREAT SCAN AI: real-time weapon and threat detection in the browser (YOLO11 + ONNX Runtime Web), works offline",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node build.js && node serve.js"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  }
+}

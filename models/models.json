@@ -1,0 +1,14 @@
+{
+  "objects-accurate.onnx": {
+    "sha256": "4025041b1776ca076799cfefe812f023122f7a1755f0e8109b8de616744007cb",
+    "bytes": 19094114
+  },
+  "objects-fast.onnx": {
+    "sha256": "be4de47ef2e0e87546ab7962bdbef5b3fa9c03ac2faf2e76a8698a99a4060bfe",
+    "bytes": 5438422
+  },
+  "threat.onnx": {
+    "sha256": "85b7d2b527f5a286e71019b430a8cc7e00df23befd24bdd8e43f11df1e30f3e1",
+    "bytes": 5352566
+  }
+}
