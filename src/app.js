@@ -74,6 +74,7 @@
   const btnStart = $('btn-start'), btnShot = $('btn-shot'), btnPause = $('btn-pause'), btnArm = $('btn-arm');
   const btnMute = $('btn-mute'), btnDemo = $('btn-demo'), fileInput = $('file'), btnReport = $('btn-report');
   const selRes = $('sel-res'), selCam = $('sel-cam'), selSens = $('sel-sens'), selModel = $('sel-model');
+  const selEngine = $('sel-engine');
   const chkMirror = $('chk-mirror'), chkPrivacy = $('chk-privacy'), vol = $('vol');
   const infoBackend = $('info-backend'), infoMs = $('info-ms'), infoRes = $('info-res');
 
@@ -88,7 +89,7 @@
   }
 
   const S = {
-    ort: null, backend: '', sessions: {}, inputs: {}, modelKey: selModel.value,
+    ort: null, backend: '', sessions: {}, inputs: {}, bytes: {}, modelKey: selModel.value,
     running: false, paused: false, starting: false, stream: null, source: 'camera', fileKind: '', fileImg: null,
     dets: [], objDets: [], threatDets: [], counts: {}, fps: 0, lastDet: 0, aiMs: 0, busy: false, cycle: 0, objEvery: 1,
     toast: '', toastUntil: 0, wantShot: false,
@@ -129,7 +130,9 @@
   }
   async function initOrt() {
     if (S.ort) return;
-    S.gpu = await hasRealGpu();
+    let pref = 'cpu';
+    try { pref = localStorage.getItem('tsai-engine') || 'cpu'; } catch (e) { /* storage blocked */ }
+    S.gpu = pref === 'gpu' && await hasRealGpu();
     await loadScript(S.gpu ? 'ort/ort.webgpu.min.js' : 'ort/ort.wasm.min.js');
     if (typeof ort === 'undefined') throw new Error('ONNX Runtime script did not load');
     S.ort = ort;
@@ -159,23 +162,50 @@
     return out;
   }
 
-  async function createSession(bytes) {
-    const ort = S.ort;
+  function cpuName() {
+    const n = S.ort.env.wasm.numThreads;
+    return `CPU (WebAssembly, ${n} thread${n > 1 ? 's' : ''})`;
+  }
+  async function runOnce(s, size) {
+    const x = new Float32Array(3 * size * size);
+    for (let i = 0; i < x.length; i++) x[i] = ((i * 2654435761) % 1000) / 1000;   // fixed test pattern
+    const r = await s.run({ [s.inputNames[0]]: new S.ort.Tensor('float32', x, [1, 3, size, size]) });
+    return r[s.outputNames[0]].data;
+  }
+  // Some graphics cards (many phones, some laptops) give wrong results or crash with WebGPU.
+  // The GPU session is only used if it gives the same answer as the CPU on a test pattern.
+  async function createSession(key, bytes) {
+    const ort = S.ort, size = MODELS[key].size;
+    const cpu = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    const ref = await runOnce(cpu, size);
     if (S.gpu) {
       try {
-        const s = await ort.InferenceSession.create(bytes, { executionProviders: ['webgpu'] });
-        S.backend = 'WebGPU (graphics card)';
-        return s;
-      } catch (e) { console.warn('WebGPU not usable, using CPU', e); S.gpu = false; }
+        const gpu = await ort.InferenceSession.create(bytes, { executionProviders: ['webgpu'] });
+        const out = await runOnce(gpu, size);
+        let diff = 0;
+        for (let i = 0; i < ref.length; i++) { const d = Math.abs(ref[i] - out[i]); if (!(d <= diff)) diff = isNaN(d) ? Infinity : Math.max(diff, d); }
+        const scale = ref.reduce((m, v) => Math.max(m, Math.abs(v)), 1);
+        if (diff / scale < 0.02) { S.backend = 'WebGPU (graphics card)'; return gpu; }
+        console.warn('WebGPU gives different results, using CPU', diff, scale);
+      } catch (e) { console.warn('WebGPU not usable, using CPU', e); }
+      S.gpu = false; S.gpuRejected = true;
     }
-    const s = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    S.backend = `CPU (WebAssembly, ${ort.env.wasm.numThreads} thread${ort.env.wasm.numThreads > 1 ? 's' : ''})`;
-    return s;
+    S.backend = cpuName();
+    return cpu;
   }
 
-  async function warm(key) {
-    const inp = S.inputs[key], s = S.sessions[key];
-    await s.run({ [s.inputNames[0]]: new S.ort.Tensor('float32', inp.data, [1, 3, inp.size, inp.size]) });
+  // if the graphics card fails while running, rebuild every model on the CPU and keep going
+  async function fallbackToCpu() {
+    if (S.fallingBack) return;
+    S.fallingBack = true;
+    try {
+      S.gpu = false; S.gpuRejected = true;
+      for (const k of Object.keys(S.bytes)) S.sessions[k] = await S.ort.InferenceSession.create(S.bytes[k], { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      S.backend = cpuName(); infoBackend.textContent = S.backend;
+      try { localStorage.setItem('tsai-engine', 'cpu'); } catch (e) { /* ignore */ }
+      selEngine.value = 'cpu';
+      toast('Graphics card failed, switched to CPU');
+    } finally { S.fallingBack = false; }
   }
 
   async function loadModels() {
@@ -188,20 +218,21 @@
       if (!S.sessions.threat) {
         const b = await fetchModel('threat', 'Downloading threat model', 0, 45);
         ovText.textContent = 'Starting the threat AI …';
-        S.sessions.threat = await createSession(b);
+        S.bytes.threat = b;
+        S.sessions.threat = await createSession('threat', b);
         S.inputs.threat = makeInput(MODELS.threat.size);
-        await warm('threat');
       }
       if (!S.sessions[objKey]) {
         const b = await fetchModel(objKey, 'Downloading object model', 45, 95);
         ovText.textContent = 'Starting the object AI …';
-        S.sessions[objKey] = await createSession(b);
+        S.bytes[objKey] = b;
+        S.sessions[objKey] = await createSession(objKey, b);
         S.inputs[objKey] = makeInput(MODELS[objKey].size);
-        await warm(objKey);
       }
       S.modelKey = objKey;
       barFill.style.width = '100%';
       infoBackend.textContent = S.backend;
+      if (S.gpuRejected && !S.gpuToastShown) { S.gpuToastShown = true; setTimeout(() => toast('Graphics card not reliable here, using CPU'), 500); }
       return true;
     } catch (e) {
       console.error(e);
@@ -492,6 +523,7 @@
       updateThreat(now);
     } catch (e) {
       console.error('Detection error', e);
+      if (S.gpu) await fallbackToCpu();
     } finally { S.busy = false; }
   }
 
@@ -1036,6 +1068,11 @@
   selRes.addEventListener('change', () => { if (S.running && S.source === 'camera') { S.running = false; startCamera(); } });
   selCam.addEventListener('change', () => { if (S.running && S.source === 'camera') { S.running = false; startCamera(); } });
   selSens.addEventListener('change', () => { S.history = []; });
+  try { selEngine.value = localStorage.getItem('tsai-engine') || 'cpu'; } catch (e) { /* ignore */ }
+  selEngine.addEventListener('change', () => {
+    try { localStorage.setItem('tsai-engine', selEngine.value); } catch (e) { /* ignore */ }
+    location.reload();   // the AI engine is chosen when the page loads
+  });
   selModel.addEventListener('change', async () => {
     if (!S.running) return;
     const wasCam = S.source === 'camera';
