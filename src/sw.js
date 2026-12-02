@@ -43,14 +43,26 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match('index.html', { ignoreSearch: true })));
     return;
   }
+  // big files that never change (AI models, AI engine, fonts, images): saved copy first, fast and offline
+  // app code (app.js, manifest ...): fresh from the internet when online, saved copy when offline,
+  // so a new version is used on the very next visit
+  const big = /\/(models|ort|fonts|samples|icons)\//.test(url.pathname);
   e.respondWith((async () => {
-    const hit = await caches.match(req, { ignoreSearch: true });
-    if (hit) return hit;
-    const res = await fetch(req);
-    if (res.ok && res.status === 200) {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
+    if (big) {
+      const hit = await caches.match(req, { ignoreSearch: true });
+      if (hit) return hit;
     }
-    return res;
+    try {
+      const res = await fetch(req, big ? undefined : { cache: 'no-cache' });
+      if (res.ok && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy));
+      }
+      return res;
+    } catch (err) {
+      const hit = await caches.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      throw err;
+    }
   })());
 });

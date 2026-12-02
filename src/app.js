@@ -141,7 +141,20 @@
   }
 
   // ================= MODELS =================
+  // download with up to 3 tries, so one dropped connection does not stop the demo
   async function fetchModel(key, label, from, to) {
+    let last;
+    for (let i = 0; i < 3; i++) {
+      try { return await fetchModelOnce(key, label, from, to); } catch (e) {
+        last = e; console.warn('Download failed, retrying', e);
+        ovText.textContent = `Connection problem, trying again (${i + 2}/3) …`;
+        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      }
+    }
+    last.network = true;
+    throw last;
+  }
+  async function fetchModelOnce(key, label, from, to) {
     const m = MODELS[key];
     const res = await fetch(m.url);
     if (!res.ok) throw new Error(`HTTP ${res.status} while downloading ${m.url}`);
@@ -236,14 +249,35 @@
       return true;
     } catch (e) {
       console.error(e);
+      // engine problem (graphics card driver, etc.): try once more on the plain CPU engine
+      if (!e.network && !S.cpuRetry && S.ort) {
+        S.cpuRetry = true; S.gpu = false; S.gpuRejected = true;
+        S.sessions = {}; S.inputs = {};
+        try { localStorage.setItem('tsai-engine', 'cpu'); } catch (e2) { /* ignore */ }
+        selEngine.value = 'cpu';
+        return loadModels();
+      }
       const offline = !navigator.onLine;
-      showOverlay('AI model failed to load', `Reason: ${e.message || e}`, [
-        offline ? 'You are offline and the model is not saved on this device yet. Connect to the internet once and reload.' : 'Check your internet connection and reload the page.',
-        'Use a recent Chrome or Edge (Firefox and Safari 17+ also work).',
-        'If you use an ad or script blocker, allow this site and reload.'
-      ], 'Reload page', () => location.reload());
+      const steps = e.network
+        ? [offline ? 'This device is offline and the AI is not saved on it yet. Connect to the internet once, then it works offline.' : 'The download was interrupted. Press Try again.',
+          'If it keeps failing, press Repair and reload.']
+        : ['Press Repair and reload: it clears the saved copy of the site and loads a fresh one.',
+          'Use a recent Chrome or Edge. Set AI engine to "CPU (stable)" in the settings.'];
+      showOverlay(e.network ? 'Could not download the AI' : 'AI engine could not start', `Detail: ${String(e.message || e).slice(0, 160)}`,
+        steps, 'Try again', () => { S.cpuRetry = false; startCamera(); }, 'Repair and reload', repairAndReload);
       return false;
     }
+  }
+
+  // remove the saved offline copy and the service worker, then load everything fresh
+  async function repairAndReload() {
+    try {
+      const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+      await Promise.all(regs.map((r) => r.unregister()));
+      const keys = window.caches ? await caches.keys() : [];
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) { console.warn(e); }
+    location.reload();
   }
 
   // ================= CAMERA =================
@@ -1095,6 +1129,11 @@
   async function registerSW() {
     if (!('serviceWorker' in navigator)) { setNet('not supported', false); return; }
     try {
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // a new version of the site was just installed: load it once, but never in the middle of a scan
+        if (hadController && !S.running && !S.reloading) { S.reloading = true; location.reload(); }
+      });
       await navigator.serviceWorker.register('sw.js');
       if (!navigator.serviceWorker.controller) {
         // first visit: wait (max 4 s) until the worker controls the page, so the models are saved while they download
