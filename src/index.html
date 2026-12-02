@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>THREAT SCAN AI · Real-time weapon detection</title>
-<meta name="description" content="THREAT SCAN AI turns any camera into a smart security guard. It detects pistols and knives in real time, links the weapon to the person holding it and sounds a siren. Runs fully in the browser, works offline.">
+<meta name="description" content="THREAT SCAN AI turns any camera into a smart security guard. It detects guns and knives in real time, links the weapon to the person holding it and sounds a siren. Runs fully in the browser, works offline.">
 <meta name="theme-color" content="#04070d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -244,7 +244,7 @@ dialog img{max-width:min(88vw,1100px);max-height:78vh;display:block}
       <table class="cmp">
         <thead><tr><th></th><th>Metal detector gate</th><th>Normal AI CCTV</th><th>THREAT SCAN AI</th></tr></thead>
         <tbody>
-          <tr><td>What it reports</td><td>Only "metal found"</td><td>A person or motion</td><td>The weapon type (pistol, knife) and the person holding it</td></tr>
+          <tr><td>What it reports</td><td>Only "metal found"</td><td>A person or motion</td><td>The weapon type (gun, knife) and the person holding it</td></tr>
           <tr><td>Where it works</td><td>Only at the entrance</td><td>Where its cameras are</td><td>Any camera: laptop, phone, CCTV feed</td></tr>
           <tr><td>Weapon taken out after the gate</td><td>Not seen</td><td>Not recognised</td><td>Detected and siren sounds</td></tr>
           <tr><td>Keys, belts, phones</td><td>Frequent false alarms</td><td>Not relevant</td><td>Trained to tell phones, wallets and cards apart from weapons</td></tr>
@@ -259,7 +259,7 @@ dialog img{max-width:min(88vw,1100px);max-height:78vh;display:block}
   <section class="block">
     <h2>Features</h2>
     <div class="feat">
-      <div><b>Weapon detection</b><span>A custom AI model trained on about 3,000 photos of pistols and knives detects them in real time.</span></div>
+      <div><b>Weapon detection</b><span>Our own AI model, trained on 4,000 photos of guns, knives and look-alike objects (pens, keys, phones, wallets), detects weapons in real time.</span></div>
       <div><b>Armed person linking</b><span>The weapon is linked to the nearest person, who is marked ARMED in red.</span></div>
       <div><b>Siren and red alert</b><span>A loud police-style siren and a flashing red screen. Fires only after the weapon is seen in several frames.</span></div>
       <div><b>Evidence clip</b><span>Like a dashcam: 5 seconds before and 5 seconds after every alert are saved as a video.</span></div>
@@ -274,7 +274,7 @@ dialog img{max-width:min(88vw,1100px);max-height:78vh;display:block}
       <li><strong>1. Camera</strong><span>The browser reads the webcam, a phone camera or a demo file.</span></li>
       <li><strong>2. Frame</strong><span>Each frame is resized for the two AI models.</span></li>
       <li><strong>3. Object AI</strong><span>YOLO11 finds people and 80 everyday objects.</span></li>
-      <li><strong>4. Threat AI</strong><span>Our custom-trained model looks for pistols and knives.</span></li>
+      <li><strong>4. Threat AI</strong><span>Our custom-trained model looks for guns and knives.</span></li>
       <li><strong>5. Decide</strong><span>Weapon is confirmed over several frames and linked to a person.</span></li>
       <li><strong>6. Alert</strong><span>Siren, red alert, snapshot, evidence clip and incident log.</span></li>
     </ol>

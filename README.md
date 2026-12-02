@@ -1,6 +1,6 @@
 # THREAT SCAN AI
 
-Real-time weapon detection that runs entirely in the browser. Point any camera at a room: when a **pistol** or **knife** appears, THREAT SCAN AI marks the weapon, links it to the person holding it (**ARMED PERSON**), sounds a loud siren, flashes a red alert and saves a snapshot plus a 10 second evidence clip.
+Real-time weapon detection that runs entirely in the browser. Point any camera at a room: when a **gun** or **knife** appears, THREAT SCAN AI marks the weapon, links it to the person holding it (**ARMED PERSON**), sounds a loud siren, flashes a red alert and saves a snapshot plus a 10 second evidence clip.
 
 - No server, no upload: video is processed on the device.
 - Works **offline** after the first visit (installable app, service worker cache).
@@ -10,7 +10,7 @@ Real-time weapon detection that runs entirely in the browser. Point any camera a
 
 | Feature | What it does |
 |---|---|
-| Threat AI | Custom YOLO11n model trained on about 3,000 photos of pistols, knives and look-alike objects (phones, wallets, cards, banknotes) to reduce false alarms |
+| Threat AI | Custom YOLO11n model trained on about 4,000 photos: guns, knives, and look-alike objects (phones, wallets, cards, banknotes, pens, keys, tools) that teach it what is NOT a weapon |
 | Object AI | YOLO11 (COCO, 80 classes): people and everyday objects. "Fast" (5 MB) or "Accurate" (19 MB) |
 | Armed person linking | The weapon is matched to the person whose box contains it; that person is marked ARMED in red |
 | Confirmation | The siren fires only after the weapon is seen in several recent scans (Sensitivity setting) |
@@ -56,7 +56,7 @@ The AI engine is ONNX Runtime Web: WebGPU when a real graphics card is available
 
 ## Limits (please read before a demo)
 
-- Trained classes that raise the alarm: **pistol / handgun** and **knife**. Scissors and baseball bats are shown as CAUTION (amber, no siren). Rifles, axes, machetes and chainsaws are not in the training data yet; see `training/` to add them with more data and a GPU.
+- Classes that raise the alarm: **gun** (trained on handguns; in tests it also caught most rifles) and **knife**. Scissors and baseball bats are shown as CAUTION (amber, no siren). Axes, machetes and chainsaws are not in the training data yet; see `training/` to add them with more data and a GPU.
 - A toy or replica gun looks like a real one and will raise the alarm.
 - Small or hidden weapons far from the camera can be missed. Good light and a weapon at least about 40 px tall on screen give the best results.
 - This is a detection aid for a student project, not a certified security product.

@@ -10,6 +10,11 @@ Steps
    (then use more data: FRACTION = 1.0, EPOCHS = 60, FREEZE = None).
 4. Copy threat.onnx into ../models/ and update ../models/models.json (sha256) before deploying.
 
+Stage 2 (used for the website model): fine-tune best.pt for 5 more epochs (lr0=0.003) on 2,400 of the
+Sohas images plus about 1,600 "background" photos with an EMPTY label file (pens, keys, tools, watches, phones,
+cups, laptops ... from the same repository's "Knife classification" folder). Background photos teach the model
+that these objects are not weapons and cut false alarms on pens and keys a lot.
+
 Classes: 0 pistol, 1 smartphone, 2 knife, 3 purse, 4 banknote, 5 card.
 Only pistol and knife raise an alarm. The other four are look-alike objects that teach the model what is NOT a weapon.
 """

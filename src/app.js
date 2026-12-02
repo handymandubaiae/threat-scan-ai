@@ -502,7 +502,7 @@
     for (const k of tRaw) {
       const n = THREAT_NAMES[k.cls];
       if (n === 'pistol' || n === 'knife') {
-        threats.push({ ...k, label: n === 'pistol' ? 'Pistol' : 'Knife', level: 3, src: 't' });
+        threats.push({ ...k, label: n === 'pistol' ? 'Gun' : 'Knife', level: 3, src: 't' });
       } else if (n !== 'smartphone') {
         dets.push({ ...k, label: { purse: 'Wallet', banknote: 'Cash', card: 'Card' }[n], level: 0, src: 't' });
       } else dets.push({ ...k, label: 'Mobile Phone', level: 0, src: 't' });
@@ -1083,7 +1083,7 @@
   view.width = 1280; view.height = 720;
   updateButtons(); updateStatus();
   const demoSample = () => startFile(null, SAMPLES[Math.floor(Math.random() * SAMPLES.length)]);
-  const startScreen = () => showOverlay('THREAT SCAN AI', 'Point the camera at the room. When a pistol or knife appears, the siren sounds and the incident is saved. Video never leaves this device.', [], 'Start camera', startCamera, 'Try a demo image', demoSample);
+  const startScreen = () => showOverlay('THREAT SCAN AI', 'Point the camera at the room. When a gun or knife appears, the siren sounds and the incident is saved. Video never leaves this device.', [], 'Start camera', startCamera, 'Try a demo image', demoSample);
   const ready = registerSW();
   const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 20px Orbitron'), document.fonts.load('600 20px Rajdhani')]).catch(() => {}) : Promise.resolve();
   Promise.all([ready, fontsReady]).finally(() => { startScreen(); setInterval(refreshNet, 5000); });
