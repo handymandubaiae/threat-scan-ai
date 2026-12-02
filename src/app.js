@@ -137,7 +137,9 @@
     if (typeof ort === 'undefined') throw new Error('ONNX Runtime script did not load');
     S.ort = ort;
     ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;
-    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? ((navigator.hardwareConcurrency || 2) <= 2 ? (navigator.hardwareConcurrency || 1) : Math.min(6, navigator.hardwareConcurrency - 1)) : 1;
+    // run the AI in a background worker, so the camera picture stays smooth while the AI thinks
+    ort.env.wasm.proxy = !S.gpu;
   }
 
   // ================= MODELS =================
@@ -477,7 +479,8 @@
     inp.ctx.fillStyle = 'rgb(114,114,114)';
     inp.ctx.fillRect(0, 0, N, N);
     inp.ctx.drawImage(src, 0, 0, w, h, dx, dy, nw, nh);
-    const d = inp.ctx.getImageData(0, 0, N, N).data, A = N * N, out = inp.data;
+    // a new buffer every time: the AI worker takes ownership of the one it is given
+    const d = inp.ctx.getImageData(0, 0, N, N).data, A = N * N, out = inp.data = new Float32Array(3 * A);
     for (let i = 0, p = 0; i < A; i++, p += 4) {
       out[i] = d[p] / 255; out[i + A] = d[p + 1] / 255; out[i + 2 * A] = d[p + 2] / 255;
     }
