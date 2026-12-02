@@ -526,7 +526,7 @@
     const kept = [];
     dets.sort((a, b) => b.score - a.score);
     for (const d of dets) {
-      if (d.label !== 'Person' && keptThreats.some((t) => iou(d, t) > 0.45)) continue;
+      if (d.label !== 'Person' && keptThreats.some((t) => iou(d, t) > 0.45 || interOver(d, t) > 0.6)) continue;
       if (kept.some((k) => k.label === d.label && iou(k, d) > 0.5)) continue;
       kept.push(d);
     }

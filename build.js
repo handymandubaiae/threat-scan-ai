@@ -41,7 +41,9 @@ for (const [name, info] of Object.entries(manifest)) {
 
 // offline service worker: small app files are saved on install, models and engine when first used
 const core = [...new Set(['./', 'index.html'].concat(files.filter((f) => f !== 'sw.js')))];
-const version = sha256(Buffer.concat(core.filter((f) => f !== './').map((f) => fs.readFileSync(path.join(OUT, f))))).slice(0, 12);
+// version changes whenever an app file OR a model changes, so returning visitors get the new files
+const version = sha256(Buffer.concat(core.filter((f) => f !== './').map((f) => fs.readFileSync(path.join(OUT, f)))
+  .concat([Buffer.from(JSON.stringify(manifest))]))).slice(0, 12);
 const sw = fs.readFileSync(path.join(OUT, 'sw.js'), 'utf8')
   .replace('__VERSION__', version).replace('__CORE__', JSON.stringify(core));
 fs.writeFileSync(path.join(OUT, 'sw.js'), sw);

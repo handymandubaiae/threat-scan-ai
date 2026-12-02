@@ -19,7 +19,7 @@ self.addEventListener('activate', (e) => {
     for (const k of old) {
       const c = await caches.open(k);
       for (const req of await c.keys()) {
-        if (/\/(models|ort)\//.test(req.url) && !(await now.match(req))) {
+        if (/\/ort\//.test(req.url) && !(await now.match(req))) {   // models may have changed: never reuse old ones
           const res = await c.match(req);
           if (res) await now.put(req, res);
         }
